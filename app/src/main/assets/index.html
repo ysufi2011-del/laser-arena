@@ -1,0 +1,36 @@
+<!doctype html><html dir=rtl><meta name=viewport content="width=device-width,user-scalable=no">
+<style>body{margin:0;overflow:hidden;background:#111;color:#fff;font:bold 16px sans-serif;touch-action:none}video,canvas{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}button,a{font:inherit;background:#e3172d;color:#fff;border:0;border-radius:40px;padding:14px 26px}#f{position:fixed;left:20px;bottom:30px;width:96px;height:96px}#m{position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center;background:#1a0508d9}#u{position:fixed;top:60px;right:10px}</style>
+<video id=v autoplay muted playsinline></video><canvas id=c></canvas><button id=f>اضرب</button>
+<button id=n style="position:fixed;left:136px;bottom:50px;background:#c77700">قنبلة 3</button><div id=m><h1>Laser Arena</h1><p id=t>ساحة التدريب ضد البوتات<br>لف بالموبايل أو اسحب بصباعك</p><button id=s>ابدأ</button></div><a id=u hidden></a>
+<script>
+const g=c.getContext('2d'),s64=new OffscreenCanvas(64,64).getContext('2d',{willReadFrequently:true});
+const img=n=>Object.assign(new Image,{src:n+'.png'}),bot=img('target-large'),gun=img('blaster-a'),snd=n=>new Audio(n+'.ogg').play().catch(()=>{});
+let yaw=0,off=0,pitch=0,acc=0,prev,run=false,hp,score,ammo,bots,flash=0,px,py,last=0,flow=0;
+const wrap=a=>((a+540)%360)-180;
+addEventListener('devicemotion',e=>{const a=e.accelerationIncludingGravity;if(a&&a.y!=null)acc+=(Math.atan2(-a.z,a.y)*57.3-acc)*.12});
+function track(){if(v.readyState<2)return;const m=Math.min(v.videoWidth,v.videoHeight);s64.drawImage(v,(v.videoWidth-m)/2,(v.videoHeight-m)/2,m,m,0,0,64,64);
+const d=s64.getImageData(0,0,64,64).data,n=new Uint8Array(4096);for(let i=0;i<4096;i++)n[i]=d[i*4+1];
+if(prev){let best=1e9,bx=0,zero=0;for(let y=-6;y<=6;y++)for(let x=-8;x<=8;x++){let e=0;for(let j=10;j<54;j+=3)for(let i=10;i<54;i+=3)e+=Math.abs(n[(j+y)*64+i+x]-prev[j*64+i]);if(!x&&!y)zero=e;if(e<best){best=e;bx=x}}
+flow+=((best<zero*.85?bx:0)-flow)*.5;if(Math.abs(flow)>.3)yaw-=flow*.8}prev=n}
+const spawn=()=>({y:yaw+off+Math.random()*240-120,p:Math.random()*30-15,d:Math.random()<.5?-8:8,t:3+Math.random()*4,h:1,big:1});
+function start(){hp=100;score=0;ammo=12;bots=[spawn(),spawn(),spawn()];bombs=3;n.textContent="قنبلة 3";run=true;m.style.display='none'}
+s.onclick=async()=>{start();try{v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:640,height:480}})}catch(e){}};
+onpointerdown=e=>{px=e.clientX;py=e.clientY};
+onpointermove=e=>{if(!run||e.target.tagName=='BUTTON'||px==null)return;off-=(e.clientX-px)*.2;pitch+=(e.clientY-py)*.2;px=e.clientX;py=e.clientY};
+f.onpointerdown=()=>{if(!run||!ammo)return;snd('laserSmall');flash=8;if(!--ammo)setTimeout(()=>{ammo=12;snd('forceField')},1200);
+const i=bots.findIndex(b=>Math.hypot(wrap(b.y-yaw-off),b.p-acc-pitch)<7);if(i>=0){snd('explosionCrunch');score++;const b=bots[i];if(--b.h>0){score--;return}bots[i]=spawn();if(score%5==0){bots.push({...spawn(),h:8,big:2.2});hp=Math.min(100,hp+20)}}};
+let bombs;n.onclick=()=>{if(!run||!bombs)return;n.textContent='قنبلة '+(--bombs);snd('explosionCrunch');bots=bots.map(b=>{b.h-=3;if(b.h>0)return b;score++;return spawn()})};
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.1,(now-last)/1000);if(dt<.05)return;last=now;
+const W=c.width=innerWidth,H=c.height=innerHeight,k=H/65;if(!run)return;track();
+for(const b of bots){b.y+=b.d*dt;const x=W/2+wrap(b.y-yaw-off)*k,y=H/2-(b.p-acc-pitch)*k;g.drawImage(bot,x-6*k*b.big,y-6*k*b.big,12*k*b.big,12*k*b.big);
+if((b.t-=dt)<0){b.t=4+Math.random()*3;hp-=8;snd('impactMetal');navigator.vibrate&&navigator.vibrate(150)}
+if(b.t<1){g.fillStyle='#ffd400';g.fillRect(x-4*k,y-8*k,8*k*b.t,6)}
+const a=wrap(b.y-yaw-off)/57.3;g.fillStyle='#ff3b4e';g.fillRect(W-55+Math.sin(a)*35,115-Math.cos(a)*35,8,8)}
+g.strokeStyle=flash?'#ffd400':'#3df';g.lineWidth=3;g.strokeRect(W-100,70,90,90);g.beginPath();g.arc(W/2,H/2,18,0,7);g.stroke();
+if(flash){flash--;g.beginPath();g.moveTo(W*.75,H*.85);g.lineTo(W/2,H/2);g.stroke()}
+g.drawImage(gun,W*.55,H*.72,W*.5,W*.5);g.font='bold 20px sans-serif';g.fillStyle='#fff';g.textAlign='right';g.fillText(`صحة ${hp}   نقاط ${score}   طلقات ${ammo}`,W-12,40);
+if(hp<=0){run=false;t.textContent='خلصت الجولة. نقاطك: '+score;s.textContent='العب تاني';m.style.display='grid'}}
+requestAnimationFrame(loop);
+const site='https://ysufi2011-del.github.io/laser-arena/';
+Promise.all([fetch('config.json'),fetch(site+'config.json',{cache:'no-store'})].map(p=>p.then(r=>r.json()))).then(([a,b])=>{if(b.version>a.version){u.hidden=false;u.href=site;u.textContent='فيه تحديث جديد: '+b.notes}}).catch(()=>{});
+</script>

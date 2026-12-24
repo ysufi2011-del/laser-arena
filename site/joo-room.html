@@ -1,0 +1,14 @@
+<!doctype html><html lang=ar dir=rtl><meta charset=utf-8><meta name=viewport content="width=device-width"><meta name=robots content=noindex><title>.</title>
+<style>body{background:#10141c;color:#fff;font:17px sans-serif;padding:16px}input,button{box-sizing:border-box;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:0;font:inherit}input[type=checkbox]{width:auto}button{background:#e3172d;color:#fff}</style>
+<h2>غرفة التحكم</h2><input id=k type=password placeholder="مفتاح GitHub"><button id=l>دخول</button><div id=p hidden>رقم النسخة<input id=ver type=number>رسالة التحديث<input id=no><div id=ads></div><button id=sv>حفظ ونشر</button><h3>رفع ملف للموقع</h3><input id=fi type=file><button id=up>ارفع</button></div><p id=m></p>
+<script>
+const url='https://api.github.com/repos/ysufi2011-del/laser-arena/contents/site/config.json';let sha,c;
+const api=o=>fetch(url,{cache:'no-store',...o,headers:{Authorization:'Bearer '+k.value.trim()}}).then(r=>{if(!r.ok)throw r.status;return r.json()});
+l.onclick=()=>api().then(f=>{sha=f.sha;c=JSON.parse(decodeURIComponent(escape(atob(f.content.replace(/\n/g,'')))));ver.value=c.version;no.value=c.notes;
+ads.innerHTML=['فوق','تحت'].map((n,i)=>`<h3>إعلان ${n}</h3><label><input type=checkbox id=o${i}> شغال</label><input id=x${i} placeholder="النص"><input id=h${i} placeholder="https://">`).join('');
+c.ads.forEach((d,i)=>{window['o'+i].checked=d.on;window['x'+i].value=d.text;window['h'+i].value=d.link});p.hidden=false;m.textContent=''}).catch(e=>m.textContent='المفتاح مش شغال: '+e);
+up.onclick=()=>{const x=fi.files[0];if(!x||x.size>2e7)return m.textContent='اختار ملف أقل من 20 ميجا';const name=Date.now()+'-'+x.name.replace(/[^\w.-]/g,'_'),r=new FileReader;
+r.onload=()=>fetch(url.replace('config.json','files/'+name),{method:'PUT',headers:{Authorization:'Bearer '+k.value.trim()},body:JSON.stringify({message:'رفع ملف',content:r.result.split(',')[1]})}).then(q=>m.textContent=q.ok?'اترفع. رابطه بعد دقايق: files/'+name:'الرفع فشل: '+q.status);r.readAsDataURL(x)};
+sv.onclick=()=>{c.version=+ver.value;c.notes=no.value;c.ads=[0,1].map(i=>({on:window['o'+i].checked,text:window['x'+i].value,link:window['h'+i].value}));
+api({method:'PUT',body:JSON.stringify({message:'تحديث من غرفة التحكم',sha,content:btoa(unescape(encodeURIComponent(JSON.stringify(c))))})}).then(r=>{sha=r.content.sha;m.textContent='اتحفظ. هيظهر بعد دقايق'}).catch(e=>m.textContent='الحفظ فشل: '+e)}
+</script>

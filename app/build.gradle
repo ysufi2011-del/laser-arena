@@ -1,0 +1,5 @@
+plugins{id 'com.android.application'}
+android{namespace 'com.joo.arena';compileSdk 34
+ defaultConfig{applicationId 'com.joo.arena';minSdk 26;targetSdk 34;versionCode((System.getenv('GITHUB_RUN_NUMBER')?:'1') as int);versionName '1.0'}
+ signingConfigs{debug{storeFile file('debug.keystore')}}}
+dependencies{implementation 'androidx.webkit:webkit:1.11.0'}
